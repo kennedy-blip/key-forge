@@ -1,0 +1,9 @@
+{
+  "appId": "com.keyforge.vault",
+  "appName": "Key Forge",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
