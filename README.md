@@ -4,24 +4,26 @@ Offline-first encrypted password vault. This repository is being initialized fro
 
 ## Security status
 
-This is an implementation in progress. Do not store real credentials until the security and acceptance suites are complete. The initial foundation is intentionally explicit about what is and is not implemented.
+**Early implementation milestone — not yet suitable for storing production credentials.** The current code implements master-password key derivation/wrapping, AES-GCM encrypted login payloads, five IndexedDB object stores, and basic create/unlock/lock/login workflows. It has not completed an independent security review or the full acceptance suite.
 
 ## Stack
 
-- Vue 3.5 + Vite, authored in JavaScript (no TypeScript)
-- Web Crypto API (PBKDF2-SHA-256 and AES-GCM)
-- IndexedDB ciphertext-only persistence
-- Capacitor Android packaging is planned; native bridge and verified APK are not yet available
+- Vue 3 + Vite, authored in JavaScript (zero TypeScript files)
+- Web Crypto API: PBKDF2-SHA-256 (600,000 iterations) and AES-GCM
+- IndexedDB ciphertext-only entry payloads, exactly five stores
+- Vercel static SPA configuration
 
 ## Development
 
 ```sh
-npm ci
+npm install
 npm run dev
-npm run build
 npm test
+npm run build
 ```
 
-## Current scope
+## Not implemented yet
 
-The first implementation milestone provides vault creation/unlock, encrypted entry storage, lock controls, and a basic responsive shell. Advanced entry types, TOTP, import/export, sync, native biometrics, and verified APK delivery must not be considered available until implemented and tested.
+TOTP, password/passphrase generator, strength estimation, duplicate/audit reports beyond basic save events, import/export and encrypted ZIP backup, relay/CRDT sync, Rust/Go parity engines, biometric bridge, Capacitor Android project, responsive phone-frame preview, roles/presets, full hardware inspector, and verified APK delivery. The CI workflow deliberately does not fabricate an APK.
+
+Do not use this early build as your only password store. Add real credentials only after the missing security controls and acceptance tests have been implemented and reviewed.
