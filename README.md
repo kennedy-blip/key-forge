@@ -13,6 +13,7 @@ Offline-first encrypted password vault. This repository is being built from the 
 - Create/unlock/lock vault, search entries, generate passwords, and display authenticator codes.
 - Inactivity lock plus lock when the page is hidden or unloaded.
 - Password-encrypted backup and restore using a separate backup password and AES-256-GCM.
+- Home Beacon client installed in the production web shell for announcements and feedback.
 - Capacitor Android shell and CI-built installable debug APK.
 
 ## Build and test
@@ -24,6 +25,10 @@ npm test
 npm run build
 ```
 
+## Home Beacon integration
+
+The web entry point loads the Home Beacon v2.2.0 client with this project's configured project ID and Supabase endpoint. The client is loaded with `defer` so it does not block initial HTML parsing. It provides the browser-based announcements and feedback integration; it does not replace the encrypted local vault.
+
 ## Android artifact
 
 The GitHub Actions workflow builds an installable **debug-signed APK** and uploads it as the `key-forge-android-debug-apk` artifact on successful runs. It is for testing, not a Play Store release. The Android project is generated during CI and is not committed as generated build output.
@@ -34,8 +39,8 @@ Choose a separate backup password of at least 12 characters. The exported `.kfb`
 
 ## Security status
 
-**Early implementation milestone — not yet suitable for production credentials.** The project has not completed an independent security review or the full acceptance suite. CI currently reports five npm dependency advisories (three moderate, one high, one critical); these must be reviewed and resolved before production use. Use a separate, trusted password manager for important credentials until the remaining security controls and review are complete.
+**Early implementation milestone — not yet suitable for production credentials.** The latest dependency audit reports zero known npm vulnerabilities, but the project has not completed an independent security review or the full acceptance suite. Use a separate, trusted password manager for important credentials until the remaining security controls and review are complete.
 
 ## Remaining master-spec scope
 
-Record editing/deletion and richer audit history, cross-device sync/CRDT relay, Rust/Go parity engines, biometric bridge, signed release build, expanded admin/inspector views, localization, dependency-advisory remediation, and full acceptance/security testing.
+Record editing/deletion and richer audit history, cross-device sync/CRDT relay, Rust/Go parity engines, biometric bridge, signed release build, expanded admin/inspector views, localization, and full acceptance/security testing.
