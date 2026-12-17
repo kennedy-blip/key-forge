@@ -8,11 +8,12 @@ Offline-first encrypted password vault. This repository is being built from the 
 - PBKDF2-SHA-256 master-key derivation and AES-256-GCM vault-key wrapping.
 - AES-GCM encrypted login payloads with entry ID authenticated as additional data.
 - IndexedDB local vault with exactly five object stores.
-- Local password/passphrase generator using Web Crypto random values and unbiased selection.
+- Local password generator using Web Crypto random values, unbiased selection, and guaranteed selected character groups.
 - RFC 6238 TOTP engine (Base32, SHA-1, six/eight digit codes).
 - Create/unlock/lock vault, search entries, generate passwords, and display authenticator codes.
 - Inactivity lock plus lock when the page is hidden or unloaded.
-- Capacitor Android shell generated in CI.
+- Password-encrypted backup and restore using a separate backup password and AES-256-GCM.
+- Capacitor Android shell and CI-built installable debug APK.
 
 ## Build and test
 
@@ -27,10 +28,14 @@ npm run build
 
 The GitHub Actions workflow builds an installable **debug-signed APK** and uploads it as the `key-forge-android-debug-apk` artifact on successful runs. It is for testing, not a Play Store release. The Android project is generated during CI and is not committed as generated build output.
 
+## Encrypted backup
+
+Choose a separate backup password of at least 12 characters. The exported `.kfb` file encrypts the complete vault snapshot. Keep the password separate from the file. Restore replaces the local vault data on the current device; afterward, unlock with the vault master password associated with the restored vault.
+
 ## Security status
 
-**Early implementation milestone — not yet suitable for production credentials.** The project has not completed an independent security review or the full acceptance suite. Use a separate, trusted password manager for important credentials until the remaining security controls, backup/recovery workflows, migration tests, and review are complete.
+**Early implementation milestone — not yet suitable for production credentials.** The project has not completed an independent security review or the full acceptance suite. CI currently reports five npm dependency advisories (three moderate, one high, one critical); these must be reviewed and resolved before production use. Use a separate, trusted password manager for important credentials until the remaining security controls and review are complete.
 
 ## Remaining master-spec scope
 
-Encrypted backup/restore and import/export, record editing/deletion and richer audit history, cross-device sync/CRDT relay, Rust/Go parity engines, biometric bridge, signed release build, expanded admin/inspector views, localization, and full acceptance/security testing.
+Record editing/deletion and richer audit history, cross-device sync/CRDT relay, Rust/Go parity engines, biometric bridge, signed release build, expanded admin/inspector views, localization, dependency-advisory remediation, and full acceptance/security testing.
