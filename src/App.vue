@@ -2,10 +2,13 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { openVaultDB, readState, writeState, listEntries, saveEntry } from './lib/db/vault.js'
 import { createVault, unlockVault, encryptObject, decryptObject } from './lib/crypto.js'
+import { generatePassword } from './lib/generator.js'
+import { generateTOTP, totpSecondsRemaining } from './lib/totp.js'
 
 const db = ref(null), vaultState = ref(null), vaultKey = ref(null), entries = ref([])
 const password = ref(''), confirmation = ref(''), error = ref(''), query = ref(''), showForm = ref(false)
-const draft = ref({ title: '', username: '', secret: '', url: '', notes: '' })
+const draft = ref({ title: '', username: '', secret: '', url: '', notes: '', totpSecret: '' })
+const otpCodes = ref({})
 const isSetup = computed(() => !vaultState.value)
 const visibleEntries = computed(() => entries.value.filter(item => [item.title, item.username, item.url].join(' ').toLowerCase().includes(query.value.toLowerCase())))
 let idleTimer
@@ -49,7 +52,7 @@ async function addEntry() {
     const id = crypto.randomUUID()
     const encrypted = await encryptObject(vaultKey.value, draft.value, id)
     await saveEntry(db.value, { id, type: 'login', createdAt: Date.now(), modifiedAt: Date.now(), encrypted })
-    draft.value = { title: '', username: '', secret: '', url: '', notes: '' }; showForm.value = false; error.value = ''; await refreshEntries(); armLock()
+    draft.value = { title: '', username: '', secret: '', url: '', notes: '', totpSecret: '' }; showForm.value = false; error.value = ''; await refreshEntries(); armLock()
   } catch (e) { error.value = e.message || 'Could not save entry.' }
 }
 async function copySecret(value) {
@@ -78,8 +81,8 @@ onUnmounted(() => { clearTimeout(idleTimer); db.value?.close(); vaultKey.value =
     <section v-else class="workspace">
       <div class="welcome"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1>Vault overview</h1><p class="muted">Your data is encrypted locally on this device.</p></div><button class="quiet" @click="lockVault">Lock now ↗</button></div>
       <div class="toolbar"><input v-model="query" aria-label="Search entries" placeholder="Search your vault…"><button class="primary compact" @click="showForm = !showForm">＋ New entry</button></div>
-      <form v-if="showForm" class="entry-form panel" @submit.prevent="addEntry"><h2>New login</h2><label>Title<input v-model="draft.title" required placeholder="e.g. Email account"></label><label>Username<input v-model="draft.username" autocomplete="off"></label><label>Password<input v-model="draft.secret" type="password" autocomplete="new-password"></label><label>Website<input v-model="draft.url" type="url" placeholder="https://"></label><label>Notes<textarea v-model="draft.notes" rows="2"></textarea></label><div class="actions"><button type="button" class="quiet" @click="showForm = false">Cancel</button><button class="primary compact">Encrypt and save</button></div></form>
-      <div v-if="visibleEntries.length" class="entries"><article v-for="entry in visibleEntries" :key="entry.id" class="entry panel"><div class="entry-icon">⌘</div><div class="entry-copy"><h3>{{ entry.title }}</h3><p>{{ entry.username || entry.url || 'Secure login' }}</p></div><button class="quiet" :disabled="!entry.secret" @click="copySecret(entry.secret)">Copy password</button></article></div>
+      <form v-if="showForm" class="entry-form panel" @submit.prevent="addEntry"><h2>New login</h2><label>Title<input v-model="draft.title" required placeholder="e.g. Email account"></label><label>Username<input v-model="draft.username" autocomplete="off"></label><label>Password<input v-model="draft.secret" type="password" autocomplete="new-password"><button type="button" class="quiet" @click="fillGeneratedPassword">Generate secure password</button></label><label>Authenticator secret (Base32)<input v-model="draft.totpSecret" type="text" autocomplete="off" spellcheck="false" placeholder="Optional TOTP secret"></label><label>Website<input v-model="draft.url" type="url" placeholder="https://"></label><label>Notes<textarea v-model="draft.notes" rows="2"></textarea></label><div class="actions"><button type="button" class="quiet" @click="showForm = false">Cancel</button><button class="primary compact">Encrypt and save</button></div></form>
+      <div v-if="visibleEntries.length" class="entries"><article v-for="entry in visibleEntries" :key="entry.id" class="entry panel"><div class="entry-icon">⌘</div><div class="entry-copy"><h3>{{ entry.title }}</h3><p>{{ entry.username || entry.url || 'Secure login' }}</p></div><div class="entry-actions"><button class="quiet" :disabled="!entry.secret" @click="copySecret(entry.secret)">Copy password</button><button v-if="entry.totpSecret" class="quiet" @click="showOTP(entry)">2FA code</button></div><code v-if="otpCodes[entry.id]" class="otp-code">{{ otpCodes[entry.id] }}</code></article></div>
       <div v-else class="empty panel"><div class="empty-icon">◇</div><h2>{{ query ? 'No matches found' : 'Your vault starts here.' }}</h2><p class="muted">{{ query ? 'Try a different search term.' : 'Add a login to begin. Nothing has been pre-filled.' }}</p><button v-if="!query" class="primary compact" @click="showForm = true">＋ Add your first entry</button></div>
       <p v-if="error" class="notice" role="status">{{ error }}</p>
     </section>
