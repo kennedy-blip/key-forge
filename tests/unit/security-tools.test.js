@@ -22,7 +22,7 @@ test('password generator rejects unsafe or empty configurations', () => {
 test('TOTP matches RFC 6238 SHA-1 test vector', async () => {
   const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
   assert.equal(await generateTOTP(secret, { timestamp: 59000, digits: 8 }), '94287082')
-  assert.equal(await generateTOTP('GEZD GNBV-YT3TQOJQGEZDGNBVGY3TQOJQ====', { timestamp: 59000, digits: 8 }), '94287082')
+  assert.equal(await generateTOTP('GEZD GNBV-GY3TQOJQGEZDGNBVGY3TQOJQ====', { timestamp: 59000, digits: 8 }), '94287082')
 })
 
 test('TOTP rejects malformed secrets and reports the period countdown', async () => {
