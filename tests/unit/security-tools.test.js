@@ -37,5 +37,5 @@ test('encrypted backup hides payload and restores it with the backup password', 
   const backup = await encryptBackup(payload, 'backup password long enough')
   assert.equal(JSON.stringify(backup).includes('wrapped-key-fixture'), false)
   assert.deepEqual(await decryptBackup(backup, 'backup password long enough'), payload)
-  await assert.rejects(() => decryptBackup(backup, 'incorrect backup password'), /incorrect or damaged/)
+  await assert.rejects(() => decryptBackup(backup, 'incorrect backup password'), /incorrect or the backup file is damaged/)
 })
