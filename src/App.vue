@@ -44,7 +44,20 @@ async function unlock() {
   catch { error.value = 'Wrong password or corrupted vault.' }
 }
 function lockVault() {
-  clearTimeout(idleTimer); vaultKey.value = null; entries.value = []; query.value = ''; showForm.value = false; draft.value = { title: '', username: '', secret: '', url: '', notes: '' }
+  clearTimeout(idleTimer); vaultKey.value = null; entries.value = []; otpCodes.value = {}; query.value = ''; showForm.value = false; draft.value = { title: '', username: '', secret: '', url: '', notes: '', totpSecret: '' }
+}
+function fillGeneratedPassword() {
+  try { draft.value.secret = generatePassword({ length: 24 }); error.value = 'A secure password was generated locally.'; armLock() }
+  catch (e) { error.value = e.message }
+}
+async function showOTP(entry) {
+  try {
+    const code = await generateTOTP(entry.totpSecret)
+    otpCodes.value = { ...otpCodes.value, [entry.id]: code }
+    const delay = totpSecondsRemaining() * 1000
+    setTimeout(() => { const next = { ...otpCodes.value }; delete next[entry.id]; otpCodes.value = next }, delay)
+    armLock()
+  } catch { error.value = 'Could not generate the authenticator code.' }
 }
 async function addEntry() {
   if (!draft.value.title.trim()) { error.value = 'Add a title first.'; return }
