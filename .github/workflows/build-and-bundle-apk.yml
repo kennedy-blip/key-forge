@@ -1,0 +1,36 @@
+name: Build and bundle APK
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject authored TypeScript before dependency installation
+        run: node scripts/check-no-typescript.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run unit tests
+        run: npm test
+      - name: Build web app
+        run: npm run build
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: key-forge-web-dist
+          path: dist/
+  android-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report native build status honestly
+        run: echo "Android/Capacitor packaging is not implemented in this milestone; no APK is produced."
