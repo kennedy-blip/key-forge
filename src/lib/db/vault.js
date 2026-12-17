@@ -51,3 +51,48 @@ export async function saveEntry(db, entry) {
   tx.objectStore('history').add({ id: crypto.randomUUID(), entryId: entry.id, kind: 'audit', action: 'saved', at: Date.now() })
   return new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error) })
 }
+
+ 
+export async function exportVaultSnapshot(db) {
+  const stores = ['entries', 'folders', 'devices', 'history']
+  const snapshot = { schemaVersion: 1, vaultState: await readState(db), stores: {} }
+  for (const name of stores) {
+    const tx = db.transaction(name, 'readonly')
+    snapshot.stores[name] = await requestResult(tx.objectStore(name).getAll())
+  }
+  if (!snapshot.vaultState?.salt || !snapshot.vaultState?.iv || !snapshot.vaultState?.wrappedKey) {
+    throw new Error('The local vault is not initialized.')
+  }
+  return snapshot
+}
+
+export async function restoreVaultSnapshot(db, snapshot) {
+  const names = ['entries', 'folders', 'devices', 'history']
+  if (snapshot?.schemaVersion !== 1 ||
+      !snapshot.vaultState?.salt || !snapshot.vaultState?.iv || !snapshot.vaultState?.wrappedKey ||
+      !snapshot.stores || names.some(name => !Array.isArray(snapshot.stores[name]))) {
+    throw new Error('The backup contents are incomplete or unsupported.')
+  }
+  for (const name of names) {
+    for (const record of snapshot.stores[name]) {
+      if (!record || typeof record.id !== 'string' || !record.id) {
+        throw new Error(`The backup contains an invalid ${name} record.`)
+      }
+      if (name === 'entries' && (!record.encrypted || typeof record.encrypted.ciphertext !== 'string')) {
+        throw new Error('The backup contains an invalid encrypted entry.')
+      }
+    }
+  }
+  const tx = db.transaction(['vaultState', ...names], 'readwrite')
+  for (const name of ['vaultState', ...names]) tx.objectStore(name).clear()
+  tx.objectStore('vaultState').put({ id: 'primary', ...snapshot.vaultState })
+  for (const name of names) {
+    const store = tx.objectStore(name)
+    for (const record of snapshot.stores[name]) store.put(record)
+  }
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
+  })
+}
