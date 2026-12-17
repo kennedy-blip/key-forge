@@ -72,8 +72,24 @@ async function copySecret(value) {
   try { await navigator.clipboard.writeText(value); error.value = 'Copied. Clear your clipboard when finished.'; armLock() }
   catch { error.value = 'Clipboard access is unavailable in this context.' }
 }
-onMounted(async () => { try { db.value = await openVaultDB(); vaultState.value = await readState(db.value) } catch (e) { error.value = e.message || 'Local storage is unavailable.' } })
-onUnmounted(() => { clearTimeout(idleTimer); db.value?.close(); vaultKey.value = null })
+function handleActivity() { if (vaultKey.value) armLock() }
+function handleVisibility() { if (document.hidden && vaultKey.value) lockVault() }
+onMounted(async () => {
+  window.addEventListener('pointerdown', handleActivity, { passive: true })
+  window.addEventListener('keydown', handleActivity)
+  document.addEventListener('visibilitychange', handleVisibility)
+  window.addEventListener('pagehide', lockVault)
+  try { db.value = await openVaultDB(); vaultState.value = await readState(db.value) }
+  catch (e) { error.value = e.message || 'Local storage is unavailable.' }
+})
+onUnmounted(() => {
+  clearTimeout(idleTimer)
+  window.removeEventListener('pointerdown', handleActivity)
+  window.removeEventListener('keydown', handleActivity)
+  document.removeEventListener('visibilitychange', handleVisibility)
+  window.removeEventListener('pagehide', lockVault)
+  db.value?.close(); vaultKey.value = null
+})
 </script>
 
 <template>
