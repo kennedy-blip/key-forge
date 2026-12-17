@@ -1,7 +1,7 @@
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
 function decodeBase32(value) {
-  const normalized = value.toUpperCase().replace(/[\\s=-]/g, '')
+  const normalized = value.toUpperCase().replace(/[\s=-]/g, '')
   if (!normalized || [...normalized].some(char => !BASE32.includes(char))) {
     throw new Error('Enter a valid Base32 TOTP secret.')
   }
