@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: key-forge-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   web-and-android:
     runs-on: ubuntu-latest
@@ -36,6 +39,15 @@ jobs:
         run: npx cap add android
       - name: Sync web assets into Android project
         run: npx cap sync android
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('package-lock.json', 'capacitor.config.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Build installable debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
