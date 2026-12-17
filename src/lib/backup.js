@@ -8,7 +8,11 @@ function bytes(length) {
   return crypto.getRandomValues(new Uint8Array(length))
 }
 function toBase64(value) {
-  return btoa(String.fromCharCode(...value))
+  let binary = ''
+  for (let offset = 0; offset < value.length; offset += 0x8000) {
+    binary += String.fromCharCode(...value.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
 }
 function fromBase64(value) {
   return Uint8Array.from(atob(value), char => char.charCodeAt(0))
